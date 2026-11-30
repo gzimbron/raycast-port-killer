@@ -5,6 +5,14 @@
   "description": "Find processes listening on local TCP ports and kill them without leaving Raycast.",
   "icon": "extension-icon.png",
   "author": "gzimbron",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/gzimbron/raycast-port-killer.git"
+  },
+  "homepage": "https://github.com/gzimbron/raycast-port-killer#readme",
+  "bugs": {
+    "url": "https://github.com/gzimbron/raycast-port-killer/issues"
+  },
   "categories": [
     "Developer Tools",
     "System"
