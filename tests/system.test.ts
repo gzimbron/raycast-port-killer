@@ -79,6 +79,7 @@ describe("scanPorts", () => {
     expect(match!.command).toContain("node");
     expect(match!.cwd).toBe(process.cwd());
     expect(match!.category).toBe("development");
+    expect(match!.executable).toBe(process.execPath);
   });
 
   it("reports the current login user for this process's listener (Kill All match)", async () => {

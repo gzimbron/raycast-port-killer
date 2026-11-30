@@ -7,6 +7,9 @@ import {
   parseLsofCwd,
   parseNetstatListen,
   parsePsOwners,
+  parsePsExecutables,
+  parseLsofExecutables,
+  revealPath,
   plural,
   parseLsofListen,
   parsePortArguments,
@@ -260,5 +263,40 @@ describe("selectKillAllTargets", () => {
       ),
     ).toEqual([{ pid: 10, processName: "p10", ports: [3010] }]);
     expect(selectKillAllTargets([], "all", "me")).toEqual([]);
+  });
+});
+
+describe("parsePsExecutables", () => {
+  it("maps pid to the comm column, keeping spaces", () => {
+    const map = parsePsExecutables(
+      "  670 /usr/libexec/rapportd\n67149 Raycast Backend\n  684 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter\n",
+    );
+    expect(map.get(670)).toBe("/usr/libexec/rapportd");
+    expect(map.get(67149)).toBe("Raycast Backend");
+    expect(map.get(684)).toBe("/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter");
+  });
+});
+
+describe("parseLsofExecutables", () => {
+  it("takes the first txt file of each process as its executable", () => {
+    const map = parseLsofExecutables(
+      "p670\nftxt\nn/usr/libexec/rapportd\nftxt\nn/System/Library/foo.loctable\np25272\nftxt\nn/Users/me/my\\x20tools/opencode\nftxt\nn/private/var/db/x\n",
+    );
+    expect(map.get(670)).toBe("/usr/libexec/rapportd");
+    expect(map.get(25272)).toBe("/Users/me/my tools/opencode");
+    expect(map.size).toBe(2);
+  });
+});
+
+describe("revealPath", () => {
+  it("reveals the outermost .app bundle for app executables", () => {
+    expect(revealPath("/Applications/Orca.app/Contents/MacOS/Orca")).toBe("/Applications/Orca.app");
+    expect(revealPath("/Applications/Orca.app/Contents/Frameworks/Orca Helper.app/Contents/MacOS/Orca Helper")).toBe(
+      "/Applications/Orca.app",
+    );
+  });
+
+  it("returns plain executables unchanged", () => {
+    expect(revealPath("/opt/homebrew/bin/node")).toBe("/opt/homebrew/bin/node");
   });
 });

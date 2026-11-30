@@ -4,8 +4,10 @@ import {
   detectCategory,
   parseLsofCwd,
   parseLsofListen,
+  parseLsofExecutables,
   parseNetstatListen,
   parsePsCommands,
+  parsePsExecutables,
   parsePsOwners,
   type ListeningSocket,
   type PortInfo,
@@ -63,6 +65,24 @@ async function withOtherUsersListeners(sockets: ListeningSocket[]): Promise<List
   return [...sockets, ...enriched].sort((a, b) => a.port - b.port || a.pid - b.pid);
 }
 
+/**
+ * Absolute executable paths. `ps` comm is usually absolute; for the rest (e.g. "node")
+ * lsof's first txt file is the executable.
+ */
+async function findExecutables(pids: string): Promise<Map<number, string>> {
+  const result = new Map<number, string>();
+  const unresolved: number[] = [];
+  for (const [pid, comm] of parsePsExecutables(await run(PS, ["-o", "pid=,comm=", "-p", pids]))) {
+    if (comm.startsWith("/")) result.set(pid, comm);
+    else unresolved.push(pid);
+  }
+  if (unresolved.length > 0) {
+    const fromLsof = parseLsofExecutables(await run(LSOF, ["-a", "-d", "txt", "-Fn", "-p", unresolved.join(",")]));
+    for (const [pid, path] of fromLsof) if (path.startsWith("/")) result.set(pid, path);
+  }
+  return result;
+}
+
 /** Lists every listening TCP port with its owning process, command line and working directory. */
 export async function scanPorts(): Promise<PortInfo[]> {
   const sockets = await withOtherUsersListeners(
@@ -72,19 +92,21 @@ export async function scanPorts(): Promise<PortInfo[]> {
 
   const pids = [...new Set(sockets.map((socket) => socket.pid))].join(",");
   // Command lines and working directories are best-effort enrichments.
-  const [commands, cwds] = await Promise.all([
+  const [commands, cwds, executables] = await Promise.all([
     run(PS, ["-o", "pid=,command=", "-p", pids])
       .then(parsePsCommands)
       .catch(() => new Map<number, string>()),
     run(LSOF, ["-a", "-d", "cwd", "-Fn", "-p", pids])
       .then(parseLsofCwd)
       .catch(() => new Map<number, string>()),
+    findExecutables(pids).catch(() => new Map<number, string>()),
   ]);
 
   return sockets.map((socket) => ({
     ...socket,
     command: commands.get(socket.pid) ?? socket.processName,
     cwd: cwds.get(socket.pid),
+    executable: executables.get(socket.pid),
     category: detectCategory(socket.processName),
   }));
 }

@@ -27,6 +27,7 @@ import {
   filterPorts,
   groupByProcess,
   localUrl,
+  revealPath,
   plural,
   selectKillAllTargets,
   type Category,
@@ -57,6 +58,7 @@ const SHORTCUTS = {
   copyCommand: { modifiers: ["cmd", "shift"], key: "c" },
   copyUrl: { modifiers: ["cmd", "shift"], key: "u" },
   showCwd: { modifiers: ["cmd", "shift"], key: "o" },
+  showExecutable: { modifiers: ["cmd", "shift"], key: "e" },
 } satisfies Record<string, Keyboard.Shortcut>;
 
 function portTarget(info: PortInfo): KillTarget {
@@ -188,8 +190,33 @@ export default function ListPorts() {
     );
   }
 
+  function finderActions(info: { cwd?: string; executable?: string }) {
+    return (
+      <>
+        {info.executable ? (
+          <Action.ShowInFinder
+            title="Show Executable in Finder"
+            path={revealPath(info.executable)}
+            shortcut={SHORTCUTS.showExecutable}
+          />
+        ) : null}
+        {info.cwd ? (
+          <Action.ShowInFinder title="Show Working Directory" path={info.cwd} shortcut={SHORTCUTS.showCwd} />
+        ) : null}
+      </>
+    );
+  }
+
   function detail(
-    info: { processName: string; pid: number; user: string; command: string; cwd?: string; category: Category },
+    info: {
+      processName: string;
+      pid: number;
+      user: string;
+      command: string;
+      cwd?: string;
+      executable?: string;
+      category: Category;
+    },
     ports: PortInfo[],
   ) {
     return (
@@ -213,6 +240,7 @@ export default function ListPorts() {
             ))}
             <List.Item.Detail.Metadata.Separator />
             {info.cwd ? <List.Item.Detail.Metadata.Label title="Working Directory" text={info.cwd} /> : null}
+            {info.executable ? <List.Item.Detail.Metadata.Label title="Executable" text={info.executable} /> : null}
             <List.Item.Detail.Metadata.Label title="Command" text={info.command} />
           </List.Item.Detail.Metadata>
         }
@@ -255,9 +283,7 @@ export default function ListPorts() {
                 shortcut={SHORTCUTS.favorite}
                 onAction={() => toggleFavorite(info.port)}
               />
-              {info.cwd ? (
-                <Action.ShowInFinder title="Show Working Directory" path={info.cwd} shortcut={SHORTCUTS.showCwd} />
-              ) : null}
+              {finderActions(info)}
             </ActionPanel.Section>
             <ActionPanel.Section>
               <Action.CopyToClipboard title="Copy Port" content={String(info.port)} shortcut={SHORTCUTS.copyPort} />
@@ -298,9 +324,7 @@ export default function ListPorts() {
                   url={localUrl(info.port)}
                 />
               ))}
-              {group.cwd ? (
-                <Action.ShowInFinder title="Show Working Directory" path={group.cwd} shortcut={SHORTCUTS.showCwd} />
-              ) : null}
+              {finderActions(group)}
             </ActionPanel.Section>
             <ActionPanel.Section>
               <Action.CopyToClipboard title="Copy PID" content={String(group.pid)} shortcut={SHORTCUTS.copyPid} />

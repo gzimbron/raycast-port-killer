@@ -23,6 +23,8 @@ export interface PortInfo extends ListeningSocket {
   command: string;
   /** Working directory of the process, when it could be read. */
   cwd?: string;
+  /** Absolute path of the executable, when it could be read. */
+  executable?: string;
   category: Category;
 }
 
@@ -32,6 +34,7 @@ export interface ProcessGroup {
   user: string;
   command: string;
   cwd?: string;
+  executable?: string;
   category: Category;
   ports: PortInfo[];
 }
@@ -166,6 +169,28 @@ export function parsePsCommands(output: string): Map<number, string> {
   return map;
 }
 
+/** Parses `ps -o pid=,comm= -p <pids>` output (comm is usually the executable's absolute path). */
+export function parsePsExecutables(output: string): Map<number, string> {
+  return parsePsCommands(output);
+}
+
+/** Parses `lsof -a -d txt -Fn -p <pids>` output: the first txt file of a process is its executable. */
+export function parseLsofExecutables(output: string): Map<number, string> {
+  const map = new Map<number, string>();
+  let pid = 0;
+  for (const line of output.split("\n")) {
+    if (line.startsWith("p")) pid = Number(line.slice(1));
+    else if (line.startsWith("n") && pid > 0 && !map.has(pid)) map.set(pid, decodeLsofEscapes(line.slice(1)));
+  }
+  return map;
+}
+
+/** Path to reveal in Finder: the outermost `.app` bundle for app executables, else the file itself. */
+export function revealPath(executable: string): string {
+  const index = executable.indexOf(".app/");
+  return index === -1 ? executable : executable.slice(0, index + 4);
+}
+
 /** Parses `lsof -a -d cwd -Fn -p <pids>` output. */
 export function parseLsofCwd(output: string): Map<number, string> {
   const map = new Map<number, string>();
@@ -258,6 +283,7 @@ export function groupByProcess(ports: PortInfo[]): ProcessGroup[] {
         user: info.user,
         command: info.command,
         cwd: info.cwd,
+        executable: info.executable,
         category: info.category,
         ports: [info],
       });

@@ -39,6 +39,7 @@ pnpm dev
 | Show / hide details (command, working directory, addresses) | ⌘D                   |
 | Refresh                                                     | ⌘R                   |
 | Copy port / PID / URL / command                             | ⌘. / ⌘⇧. / ⌘⇧U / ⌘⇧C |
+| Show executable in Finder (the `.app` bundle for apps)      | ⌘⇧E                  |
 | Show working directory in Finder                            | ⌘⇧O                  |
 
 Favorites are pinned at the top of the list and the menu bar. "Kill All Shown" only kills the ports that match the current search and category, lists the processes before asking, and skips System processes (ControlCenter, rapportd…) unless the System category is selected. It also skips processes owned by other users (root), which need Kill as Administrator.
@@ -51,6 +52,7 @@ Favorites are pinned at the top of the list and the menu bar. "Kill All Shown" o
 
 ## How it works
 
+- Executable paths come from `ps -o comm=`, falling back to the first `txt` file reported by `lsof`.
 - Ports come from `lsof -nP -iTCP -sTCP:LISTEN -F pcLtn +c 0`. Listeners lsof cannot see without root (root and other users' processes) are added from `netstat -anv -p tcp`. Command lines come from `ps`, and working directories from `lsof -d cwd`.
 - Categories (Web Server, Database, Development, System, Other) use the same process-name rules as PortKiller.
 - A normal kill sends `SIGTERM`, waits up to 500 ms and sends `SIGKILL` only if the process is still alive.

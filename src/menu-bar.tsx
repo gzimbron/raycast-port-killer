@@ -9,11 +9,12 @@ import {
   open,
   openCommandPreferences,
   showHUD,
+  showInFinder,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
 import { useState } from "react";
 import { useFavorites } from "./lib/favorites";
-import { localUrl, plural, type PortInfo } from "./lib/ports";
+import { localUrl, plural, revealPath, type PortInfo } from "./lib/ports";
 import { killProcess, PermissionDeniedError, scanPorts, type KillMode } from "./lib/system";
 import { resultMessage } from "./lib/feedback";
 
@@ -68,6 +69,20 @@ export default function MenuBar() {
         <MenuBarExtra.Item title="Open in Browser" icon={Icon.Globe} onAction={() => open(localUrl(info.port))} />
         <MenuBarExtra.Item title="Copy Port" icon={Icon.Clipboard} onAction={() => Clipboard.copy(String(info.port))} />
         <MenuBarExtra.Item title="Copy PID" icon={Icon.Clipboard} onAction={() => Clipboard.copy(String(info.pid))} />
+        {info.executable ? (
+          <MenuBarExtra.Item
+            title="Show Executable in Finder"
+            icon={Icon.Finder}
+            onAction={() => showInFinder(revealPath(info.executable!))}
+          />
+        ) : null}
+        {info.cwd ? (
+          <MenuBarExtra.Item
+            title="Show Working Directory"
+            icon={Icon.Folder}
+            onAction={() => showInFinder(info.cwd!)}
+          />
+        ) : null}
       </MenuBarExtra.Submenu>
     );
   }
